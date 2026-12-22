@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+:root {
+  --bg: #F8F4FA; --surface: #FFFFFF; --sunken: #F2EAF5; --line: #E0D3E5; --fg: #302137; --muted: #69596F;
+  --accent: #942865; --accent-fg: #FFFFFF; --accent-soft: #F8E3F0;
+  --good: #624181; --good-soft: #EEE5FA; --warn: #96600A; --warn-soft: #FBEBCB; --crit: #B3322B; --crit-soft: #F9DFDC;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #18121E; --surface: #251D2C; --sunken: #201825; --line: #49384F; --fg: #FAF2FA; --muted: #CFBED2;
+    --accent: #F4A5D4; --accent-fg: #341129; --accent-soft: #44253D;
+    --good: #D6B9F5; --good-soft: #382943; --warn: #F0BC5E; --warn-soft: #382B10; --crit: #F58A82; --crit-soft: #3D1B19;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--fg); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+[hidden] { display: none !important; }
+.app { max-width: 720px; margin: 0 auto; padding: 16px 16px 90px; display: flex; flex-direction: column; gap: 14px; }
+h1 { font-size: 22px; margin: 0; }
+h2 { font-size: 18px; margin: 0; }
+h3 { font-size: 16px; margin: 0; overflow-wrap: anywhere; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 10px 14px; font-weight: 600; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.btn.small { padding: 7px 11px; font-size: 14px; }
+.btn.danger { color: var(--crit); }
+.btn.danger[data-armed] { background: var(--crit-soft); border-color: var(--crit); }
+.btn:disabled { opacity: .5; cursor: default; }
+
+.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+.tile small { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
+.tile b { font-size: 20px; overflow-wrap: anywhere; }
+.actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.actions .btn { padding: 14px 6px; font-size: 15px; }
+@media (max-width: 460px) { .actions { grid-template-columns: 1fr; } .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.tabs { display: flex; gap: 4px; background: var(--sunken); padding: 4px; border-radius: 10px; }
+.tabs button { flex: 1; border: 0; background: transparent; border-radius: 7px; padding: 9px 4px; font-weight: 600; color: var(--muted); }
+.tabs button[aria-selected="true"] { background: var(--surface); color: var(--fg); }
+
+input, select { width: 100%; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; }
+.list { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.item { padding: 12px 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.item:first-child { border-top: 0; }
+.item .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.item .row > div:first-child { min-width: 0; }
+.stock { text-align: right; flex: none; }
+.stock b { font-size: 24px; line-height: 1; display: block; }
+.pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.pill.ok { background: var(--good-soft); color: var(--good); }
+.pill.out { background: var(--crit-soft); color: var(--crit); }
+.pill.in { background: var(--accent-soft); color: var(--accent); }
+.pill.adj { background: var(--sunken); color: var(--muted); }
+.btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.btns .btn { flex: 1; }
+.empty { padding: 26px 16px; text-align: center; color: var(--muted); }
+.kv { display: flex; justify-content: space-between; gap: 12px; padding: 9px 14px; border-top: 1px solid var(--line); }
+.kv:first-child { border-top: 0; }
+.kv b { white-space: nowrap; }
+.balance { padding: 20px 16px; background: var(--accent-soft); border-bottom: 1px solid var(--line); }
+.balance h2 { font-size: 17px; }
+.balance-total { display: block; font-size: clamp(32px, 9vw, 46px); font-weight: 800; margin: 8px 0; overflow-wrap: anywhere; color: var(--accent); }
+.balance.negative .balance-total { color: var(--crit); }
+.balance .kv { padding-left: 0; padding-right: 0; }
+.balance p { font-size: 13px; color: var(--muted); margin-top: 10px; }
+
+.overlay { position: fixed; inset: 0; background: rgba(25, 11, 34, .64); display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
+.sheet { background: var(--surface); width: 100%; max-width: 480px; max-height: 94%; overflow-y: auto; border-radius: 16px 16px 0 0; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+@media (min-width: 560px) { .overlay { align-items: center; } .sheet { border-radius: 16px; } }
+.field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.field label { font-size: 14px; font-weight: 600; }
+.field small { color: var(--muted); font-size: 13px; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.qty { display: flex; gap: 6px; }
+.qty button { width: 48px; flex: none; padding: 0; font-size: 22px; }
+.qty input { text-align: center; font-weight: 700; }
+.foot { display: flex; gap: 8px; justify-content: flex-end; }
+.err { color: var(--crit); font-weight: 600; font-size: 14px; }
+.box { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: 20px; background: var(--fg); color: var(--bg); padding: 10px 18px; border-radius: 999px; font-weight: 600; z-index: 20; max-width: calc(100% - 32px); text-align: center; }
+.gate { max-width: 360px; margin: 12vh auto 0; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.app {max-width:920px;gap:16px} .top {background:#2b203c;color:white;padding:22px 24px;border-radius:18px}.top .btn{color:var(--fg)}
+.tabs{display:flex;flex-wrap:wrap}.tabs button{flex:1}.tile,.box,.item{border-radius:14px}.tile{padding:16px}
+#quote{padding:20px;gap:16px}.quote-line{display:grid;grid-template-columns:minmax(150px,2fr) 80px 100px auto;gap:8px;align-items:end;border-top:1px solid var(--line);padding:12px 0}
+#quote-output a{display:inline-block;margin:5px;color:var(--accent)}#quote select,#quote input{min-width:0;width:100%}
+@media(max-width:600px){.quote-line{grid-template-columns:1fr 1fr auto}.quote-line label:first-child{grid-column:1/-1}.tabs button{min-width:40%}}
+#menu{display:grid;gap:12px}#menu h2{margin:8px 0}.brand,.menurow{display:flex;align-items:center;gap:14px}.brand img{width:54px;height:54px;border-radius:50%}.brand small{color:#e1cce9}.top{background:linear-gradient(110deg,#34224f,#71346e);box-shadow:0 5px 18px #502a6820}#menu details,.dash{border:1px solid var(--line);background:var(--surface);border-radius:17px}.menurow{width:100%;padding:18px;text-align:left;cursor:pointer;list-style:none}.menurow::-webkit-details-marker{display:none}.menurow small,.menurow strong{display:block}.menurow small{font-size:13px;color:var(--muted);margin-top:3px}.menurow b{margin-left:auto;color:#a767aa}.menuicon{display:grid;place-items:center;width:42px;height:42px;flex:none;background:#f1e5f6;color:#693d81;border-radius:13px;font-size:24px}.choices{display:grid;padding:0 14px 14px;gap:6px}.choices button{text-align:left;background:var(--bg);border:1px solid var(--line);padding:12px;border-radius:10px}.choices span{float:right}.app{max-width:800px}.btn.primary{background:#783f86;color:white;border-color:#783f86}details[open] summary b{transform:rotate(180deg)}@media(max-width:480px){.top{padding:16px}.brand{gap:8px}.brand small{font-size:11px}.brand img{width:40px;height:40px}}
+body {min-height:100vh;background:radial-gradient(ellipse at top right,rgba(187,47,134,.10),transparent 54%),var(--bg)}
+.app {padding-top:clamp(16px,3vw,32px)}
+.top {position:relative;overflow:hidden;isolation:isolate;padding:clamp(20px,4vw,34px);background:linear-gradient(115deg,#38204f 3%,#66306e 55%,#a02e73);box-shadow:0 9px 25px #42133f22}
+.top:after {content:"";position:absolute;z-index:-1;width:220px;height:220px;right:-65px;top:-165px;border:20px solid #ffffff0e;border-radius:50%;box-shadow:0 0 0 18px #ffffff09}
+.brand img {box-shadow:0 0 0 2px #ffffff55}
+.top .btn {background:#ffffff14;border-color:#ffffff60;color:#fff}
+#menu details,.dash,.tile,.item,.balance,#quote {box-shadow:0 4px 15px #4c184907}
+#menu details[open] {border-color:var(--accent);box-shadow:0 5px 20px #7b2f6812}
+.menuicon {background:var(--accent-soft);color:var(--accent)}
+.menurow b,.choices span {color:var(--accent)}
+.choices button {background:var(--sunken)}
+.btn.primary {background:linear-gradient(115deg,#763780,#992c6b);border-color:#87336f;color:white}
+@media(hover:hover){.menurow:hover,.choices button:hover {background:var(--accent-soft);border-radius:16px}}
+.cashhero{background:linear-gradient(115deg,#39204d,#902768);border-radius:20px;padding:24px;color:white}.cashhero strong{display:block;margin:6px 0;font-size:clamp(38px,8vw,56px);line-height:1.1;font-variant-numeric:tabular-nums}.cashhero p{color:#f0dfef;font-size:14px}.box summary{cursor:pointer;font-weight:650;padding:6px 0}#diferencia-banco{font-weight:650;color:var(--accent)}.app:has(.cashhero) #tiles{order:2}
+.menuicon{background:linear-gradient(135deg,#7042a0,#923871);color:white;box-shadow:inset 0 1px 1px #ffffff55,0 3px 8px #58285c24}.ico-1{background:linear-gradient(145deg,#984061,#a44483)}.ico-2{background:linear-gradient(145deg,#715098,#523680)}.ico-3{background:linear-gradient(145deg,#9c3b86,#6b316a)}</style>
+</head>
+<body>
+
+<div class="gate" id="gate" hidden>
+  <h1>Inventario</h1>
+  <p class="muted">Escribe la clave de la app. Está en la hoja de Google, pestaña Config, celda A10.</p>
+  <form id="gate-form" class="field">
+    <label for="gate-in">Clave</label>
+    <input id="gate-in" inputmode="numeric" autocomplete="off">
+    <p class="err" id="gate-err" hidden></p>
+    <button class="btn primary" type="submit" id="gate-ok">Entrar</button>
+  </form>
+</div>
+
+<div class="app" id="app" hidden>
+  <header class="top"><div class="brand"><div><h1>Inventario</h1><small>Gestión de inventario y ventas</small></div></div><button class="btn small" data-act="reload" id="btn-reload">Actualizar</button></header><nav id="menu" aria-label="Menú principal"><h2>¿Qué deseas gestionar?</h2><button class="menurow dash" data-tab="res"><span class="menuicon ico-0" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19h18M5 15v-4h3v4m3 0V8h3v7m3 0V4h3v11"/><path d="m3 8 5-4 4 1"/></svg></span><span><strong>Dashboard</strong><small>Ventas, ganancias y dinero disponible</small></span><b>↗</b></button><details><summary class="menurow"><span class="menuicon ico-1" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h16m-4-4 4 4-4 4M21 16H5m4 4-4-4 4-4"/></svg></span><span><strong>Registro de movimientos</strong><small>Entradas y actividad reciente</small></span><b>⌄</b></summary><div class="choices"><button data-act="entrada">Registrar entrada <span>›</span></button><button data-tab="mov">Historial de movimientos <span>›</span></button></div></details><details><summary class="menurow"><span class="menuicon ico-2" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m3 7 9-4 9 4v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10M7 5l10 5v4"/></svg></span><span><strong>Inventario</strong><small>Modelos, sabores y existencias</small></span><b>⌄</b></summary><div class="choices"><button data-tab="prod">Consultar stock <span>›</span></button><button data-act="nuevo">Agregar producto <span>›</span></button></div></details><details><summary class="menurow"><span class="menuicon ico-3" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V6l13-3 2 5M3 8h17v12H3z"/><path d="M20 12h-6v5h6"/><circle cx="16.5" cy="14.5" r=".7"/></svg></span><span><strong>Control financiero</strong><small>Ventas, cobros y documentos</small></span><b>⌄</b></summary><div class="choices"><button data-act="venta">Registrar venta <span>›</span></button><button data-tab="ventas">Historial de ventas <span>›</span></button><button data-tab="fiados">Cuentas por cobrar <span>›</span></button><button data-tab="cot">Cotizaciones <span>›</span></button></div></details></nav><div id="section-head" class="row"><button class="btn small" data-tab="menu">‹ Menú</button><h2 id="section-title"></h2></div><div class="tiles" id="tiles"></div><form id="quote" class="box" hidden>
+<h2>Nueva cotización</h2>
+<div class="two"><label class="field">Cliente<input name="cliente" required maxlength="100" autocomplete="off"></label>
+<label class="field">Tarifa<select name="tarifa"><option value="publico">Al público</option><option value="mayor">Mayorista</option></select></label></div>
+<div id="quote-lines"></div>
+<button type="button" class="btn" id="quote-add">Añadir producto</button>
+<div class="row"><strong>Total</strong><strong id="quote-total"></strong></div>
+<button class="btn primary" type="submit">Generar PDF</button>
+<div id="quote-output" role="status"></div>
+</form>
+<input type="search" id="q" placeholder="Buscar por marca o sabor" aria-label="Buscar producto">
+  <div class="list" id="list"><div class="empty">Cargando inventario…</div></div>
+</div>
+
+<div class="overlay" id="overlay" hidden><form class="sheet" id="sheet" novalidate></form></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function () {
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var money = function (n) { return '$' + (Math.round((n || 0) * 100) / 100).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+  var store = { get: function (k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+  var D = null, clave = store.get('clave'), tab = 'menu', q = '', form = null, busy = false;
+
+  function run(fn) {
+    var args = [clave].concat([].slice.call(arguments, 1));
+    return new Promise(function (ok, no) {
+      var r = google.script.run.withSuccessHandler(ok).withFailureHandler(no);
+      r[fn].apply(r, args);
+    });
+  }
+  function msg(e) { return String((e && e.message) || e || '').replace(/^Error:\s*/, ''); }
+  function toast(t) { var el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 2600); }
+
+  /* ---------- entrada con clave ---------- */
+  function showGate(error) {
+    $('#app').hidden = true; $('#gate').hidden = false;
+    $('#gate-err').hidden = !error; $('#gate-err').textContent = error || '';
+    $('#gate-ok').disabled = false; $('#gate-in').focus();
+  }
+  function load(first) {
+    if (!clave) return showGate('');
+    $('#btn-reload').disabled = true;
+    return run('cargar').then(function (d) {
+      D = d; store.set('clave', clave);
+      $('#gate').hidden = true; $('#app').hidden = false; render();
+      if (!first) toast('Inventario actualizado');
+    }).catch(function (e) {
+      if (msg(e) === 'CLAVE') { clave = ''; store.set('clave', ''); showGate(first ? '' : 'Esa clave no es correcta.'); }
+      else if ($('#app').hidden) showGate(msg(e) || 'No se pudo conectar con la hoja.');
+      else toast(msg(e) || 'No se pudo actualizar.');
+    }).then(function () { $('#btn-reload').disabled = false; });
+  }
+  $('#gate-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    clave = $('#gate-in').value.trim();
+    if (!clave) return;
+    $('#gate-ok').disabled = true;
+    run('cargar').then(function (d) {
+      D = d; store.set('clave', clave); $('#gate').hidden = true; $('#app').hidden = false; render();
+    }).catch(function (e) { var m = msg(e); clave = ''; showGate(m === 'CLAVE' ? 'Esa clave no es correcta.' : m); });
+  });
+
+  /* ---------- vistas ---------- */
+  function byName(n) { return D.productos.filter(function (p) { return p.nombre === n; })[0]; }
+
+  function render() {
+    if (!D) return;
+    var r = D.resumen;
+    $('#tiles').innerHTML =
+      '<div class="tile"><small>En stock</small><b class="num">' + r.stock + '</b></div>' +
+      '<div class="tile"><small>Ventas de hoy</small><b class="num">' + money(r.ventasHoy) + '</b></div>' +
+      '<div class="tile"><small>Ganancia del mes</small><b class="num">' + money(r.gananciaMes) + '</b></div>';
+    [].forEach.call(document.querySelectorAll('[data-tab]'), function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === tab)); });
+    $('#menu').hidden = tab !== 'menu';
+    $('#section-head').hidden = tab === 'menu';
+    $('#section-title').textContent = ({res:'Dashboard',prod:'Inventario',mov:'Movimientos',ventas:'Historial de ventas',fiados:'Cuentas por cobrar',cot:'Cotizaciones'})[tab] || '';
+    $('#tiles').hidden = tab !== 'res';
+    $('#q').hidden = tab !== 'prod';
+    $('#quote').hidden = tab !== 'cot';
+    $('#list').hidden = tab === 'cot' || tab === 'menu'; if(tab==='menu')return;
+    if (tab === 'cot') {
+      if (!$('#quote-lines').children.length) addQuoteLine();
+      return;
+    }
+    var el = $('#list');
+    if (tab === 'prod') el.innerHTML = viewProd();
+    else if (tab === 'mov' || tab === 'ventas') el.innerHTML = viewMov();
+    else if(tab==='fiados') el.innerHTML = viewDebts();
+    else { el.innerHTML = viewRes(); actualizarComparacion(); }
+  }
+
+  function viewProd() {
+    var t = q.trim().toLowerCase();
+    var rows = D.productos.filter(function (p) { return !t || p.nombre.toLowerCase().indexOf(t) >= 0; });
+    if (!D.productos.length) return '<div class="empty">Todavía no hay productos. Toca "Producto nuevo" para agregar el primero.</div>';
+    if (!rows.length) return '<div class="empty">Ningún producto coincide con la búsqueda.</div>';
+    return rows.map(function (p) {
+      var out = p.stock <= 0, n = esc(p.nombre);
+      return '<div class="item"><div class="row"><div><h3>' + esc(p.marca) + '</h3><p class="muted">' + esc(p.sabor) + ' · ' + money(p.precio) + '</p></div>' +
+        '<div class="stock"><b class="num">' + p.stock + '</b><span class="pill ' + (out ? 'out' : 'ok') + '">' + (out ? 'Agotado' : 'Disponible') + '</span></div></div>' +
+        '<div class="btns"><button class="btn small primary" data-act="venta" data-p="' + n + '"' + (out ? ' disabled' : '') + '>Vender</button>' +
+        '<button class="btn small" data-act="entrada" data-p="' + n + '">Llegaron</button>' +
+        '<button class="btn small" data-act="mas" data-p="' + n + '">Corregir</button></div></div>';
+    }).join('');
+  }
+
+  function viewDebts() {
+    const list = D.ventas.filter(m => m.pago.trim().toLowerCase() === 'fiado');
+    return '<div class="balance"><h2>Pendiente de cobro</h2><strong>'+money(D.resumen.fiadoTotal)+'</strong></div><button class="btn" data-act="fiar">Registrar venta fiada</button>' +
+      (list.map(m=>'<article class="item"><div class="row"><strong>'+esc(m.cliente || 'Cliente sin registrar')+'</strong><b>'+money(m.total)+'</b></div><p>'+esc(m.producto)+' · '+esc(m.fecha)+'</p><button class="btn" data-act="cobrar" data-fila="'+m.fila+'">Registrar cobro</button></article>').join('') || '<p class="empty">No hay ventas pendientes de cobro.</p>');
+  }
+  function viewMov() {
+    var rows = tab === 'ventas' ? D.ventas : D.movimientos;
+    if (!rows.length) return '<div class="empty">Aún no hay movimientos.</div>';
+    var kinds = { Venta: 'ok', Entrada: 'in', Ajuste: 'adj' };
+    return rows.map(function (m) {
+      var f = m.fecha ? m.fecha.split('-').reverse().join('/') : 'Sin fecha';
+      var extra = [m.cliente ? 'Cliente: ' + m.cliente : '', m.vendedor, m.pago, m.nota].filter(Boolean).join(' · ');
+      var qty = (m.tipo === 'Venta' ? '−' : m.cantidad < 0 ? '−' : '+') + Math.abs(m.cantidad);
+      return '<div class="item"><div class="row"><div><p><span class="pill ' + (kinds[m.tipo] || 'adj') + '">' + esc(m.tipo) + '</span> <b>' + esc(m.producto) + '</b></p>' +
+        '<p class="muted">' + f + (extra ? ' · ' + esc(extra) : '') + '</p></div>' +
+        '<div class="stock"><b class="num" style="font-size:18px">' + (m.total == null ? qty : money(m.total)) + '</b><span class="muted num">' + qty + ' u.</span></div></div>' +
+        '<div><button class="btn small danger" data-act="anular" data-fila="' + m.fila + '" data-firma="' + esc([m.tipo, m.producto, m.cantidad].join('|')) + '">Anular</button></div></div>';
+    }).join('') + (tab === 'mov' ? '<div class="empty">Últimos 40 movimientos</div>' : '');
+  }
+
+  const concilia = { banco: '', fuera: '', ajuste: '' };
+  function viewRes() {
+    const r = D.resumen;
+    const fila = (label,valor) => '<div class="kv"><span>'+label+'</span><b class="num">'+valor+'</b></div>';
+    const cobros = { efectivo: 0, transferencia: 0, otros: 0 };
+    D.ventas.forEach(venta => {
+      const pago = venta.pago.trim().toLowerCase();
+      if (pago === 'fiado') return;
+      const categoria = pago === 'efectivo' || pago === 'transferencia' ? pago : 'otros';
+      cobros[categoria] += venta.total;
+    });
+    const campo = (id,label,min) => '<label class="field">'+label+'<input data-concilia="'+id+'" type="number" step="0.01" '+(min?'min="0"':'')+' placeholder="0,00" value="'+esc(concilia[id])+'"></label>';
+    return '<section class="cashhero"><h2>Total esperado del negocio</h2><strong>'+money(r.saldoCobros)+'</strong><p>Cobros recibidos menos reinversiones registradas, con envío incluido.</p></section>'+
+      '<section class="box"><h2>Entradas y salidas</h2>'+fila('Ventas cobradas',money(r.cobrosTotal))+fila('Reinversiones en mercancía','− '+money(r.reinversionTotal))+
+      '<details><summary>Ver cómo se cobró</summary>'+fila('Transferencia',money(cobros.transferencia))+fila('Efectivo',money(cobros.efectivo))+fila('Otros o sin especificar',money(cobros.otros))+fila('Fiado pendiente · fuera del saldo',money(r.fiadoTotal))+'</details></section>'+
+      '<section class="box"><h2>Total en la cuenta de la tienda</h2><p class="muted">Compara solo el dinero de Inventario. El cálculo parte de que todos los cobros llegaron a la cuenta y las reinversiones salieron de ella.</p>'+
+      campo('fuera','Efectivo del negocio que sigue fuera del banco ($)',true)+campo('ajuste','Otros ajustes ($): suma aportes o resta gastos y retiros',false)+
+      fila('Saldo bancario esperado','<span id="saldo-banco"></span>')+campo('banco','Saldo real del negocio en la cuenta ($)',false)+
+      '<p id="diferencia-banco" aria-live="polite"></p><small class="muted">Comparación de esta sesión. Estos importes no registran movimientos.</small></section>'+
+      '<details class="box"><summary>Rentabilidad y ventas</summary>'+fila('Ganancia acumulada',money(r.gananciaTotal))+fila('Ganancia tras reinvertir',money(r.saldoTrasReinvertir))+fila('Ventas del mes',money(r.ventasMes))+fila('Unidades vendidas este mes',r.unidadesMes)+fila('Ventas acumuladas',money(r.ventasTotal))+fila('Unidades vendidas en total',r.unidadesTotal)+fila('Unidades vendidas hoy',r.unidadesHoy)+'</details>'+
+      '<details class="box"><summary>Valor del inventario</summary>'+fila('Unidades en stock',r.stock)+fila('A costo',money(r.valorCosto))+fila('A precio de venta',money(r.valorVenta))+'</details>';
+  }
+  function actualizarComparacion() {
+    const campos = [].slice.call(document.querySelectorAll('[data-concilia]'));
+    const valido = campos.every(c=>c.validity.valid);
+    const cents = n => Math.round(Number(n || 0)*100);
+    const esperado = cents(D.resumen.saldoCobros)-cents(concilia.fuera)+cents(concilia.ajuste);
+    $('#saldo-banco').textContent = valido ? money(esperado/100) : 'Revisa los importes';
+    const dif = cents(concilia.banco)-esperado;
+    $('#diferencia-banco').textContent = !valido ? 'Revisa los importes ingresados.' : concilia.banco === '' ? 'Ingresa el saldo real para comparar.' : dif === 0 ? 'Los saldos coinciden.' : 'En la cuenta hay '+money(Math.abs(dif)/100)+(dif>0?' más':' menos')+' de lo esperado.';
+  }
+  $('#list').addEventListener('input', e=>{
+    if(!e.target.dataset.concilia)return;
+    concilia[e.target.dataset.concilia]=e.target.value;
+    actualizarComparacion();
+  });
+
+  /* ---------- formularios ---------- */
+  function claveProducto(marca, sabor) {
+    function normal(v) { return String(v || '').replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/\s+/g, ' ').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+    return normal(marca) + '|' + normal(sabor);
+  }
+  function opts(list, sel) { return list.map(function (p) { return '<option value="' + esc(p.nombre) + '"' + (p.nombre === sel ? ' selected' : '') + '>' + esc(p.nombre) + ' (' + p.stock + ')</option>'; }).join(''); }
+  function qtyField(label) { return '<div class="field"><label for="f-q">' + label + '</label><div class="qty"><button type="button" class="btn" data-step="-1" aria-label="Quitar una">−</button><input id="f-q" type="number" inputmode="numeric" min="1" step="1" value="1"><button type="button" class="btn" data-step="1" aria-label="Agregar una">+</button></div></div>'; }
+  function foot(ok) { return '<p class="err" id="f-err" hidden></p><div class="foot"><button type="button" class="btn" data-act="close">Cancelar</button><button type="submit" class="btn primary" id="f-ok">' + ok + '</button></div>'; }
+
+  function open(kind, p) {
+    form = { kind: kind, p: p || '', touched: false };
+    var h = '', me = store.get('vendedor');
+    if (kind === 'venta') {
+      var av = D.productos.filter(function (x) { return x.stock > 0; });
+      if (!av.length) h = '<h2>Registrar venta</h2><p class="muted">No hay productos con unidades disponibles.</p><div class="foot"><button type="button" class="btn" data-act="close">Cerrar</button></div>';
+      else h = '<h2>Registrar venta</h2>' +
+        '<div class="field"><label for="f-cliente">Nombre del cliente (opcional)</label><input id="f-cliente" maxlength="100" autocomplete="off"></div>' +
+        '<div class="field"><label for="f-p">Producto</label><select id="f-p">' + opts(av, p) + '</select></div>' +
+        '<div class="two">' + qtyField('Cantidad') + '<div class="field"><label for="f-t">Total cobrado</label><input id="f-t" type="number" inputmode="decimal" min="0" step="any"></div></div>' +
+        '<div class="two"><div class="field"><label for="f-v">Vendió</label><select id="f-v"><option value="">Sin asignar</option>' +
+        D.vendedores.map(function (v) { return '<option' + (v === me ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join('') + '</select></div>' +
+        '<div class="field"><label for="f-g">Pago</label><select id="f-g"><option>Efectivo</option><option>Transferencia</option><option>Fiado</option></select></div></div>' + foot('Registrar venta');
+    } else if (kind === 'entrada') {
+      h = '<h2>Llegó mercancía</h2><div class="field"><label for="f-p">Producto</label><select id="f-p">' + opts(D.productos, p) + '</select><small>Si es un sabor que no está en la lista, usa "Producto nuevo".</small></div>' +
+        qtyField('Unidades que llegaron') + foot('Sumar al stock');
+    } else if (kind === 'nuevo') {
+      var marcas = D.productos.map(function (x) { return x.marca; }).filter(function (m, i, a) { return a.indexOf(m) === i; });
+      h = '<h2>Producto nuevo</h2>' +
+        '<div class="field"><label for="f-m">Marca</label><input id="f-m" list="marcas" maxlength="40" autocomplete="off"><datalist id="marcas">' + marcas.map(function (m) { return '<option value="' + esc(m) + '">'; }).join('') + '</datalist></div>' +
+        '<div class="field"><label for="f-s">Sabor</label><input id="f-s" maxlength="40" autocomplete="off"></div>' +
+        '<div class="two"><div class="field"><label for="f-c">Costo por unidad</label><input id="f-c" type="number" inputmode="decimal" min="0" step="any"><small>Con el envío incluido.</small></div>' +
+        '<div class="field"><label for="f-pr">Precio de venta</label><input id="f-pr" type="number" inputmode="decimal" min="0" step="any"></div></div>' +
+        '<div class="field"><label for="f-u">Unidades que tienes</label><input id="f-u" type="number" inputmode="numeric" min="0" step="1" value="1"></div>' + foot('Agregar producto');
+    } else {
+      var x = byName(p);
+      h = '<h2>' + esc(x.nombre) + '</h2><p class="muted">La hoja dice que hay ' + x.stock + '. Precio actual: ' + money(x.precio) + '.</p>' +
+        '<div class="box"><div class="field"><label for="f-n">¿Cuántas tienes en mano?</label><input id="f-n" type="number" inputmode="numeric" min="0" step="1" value="' + x.stock + '"><small>Si el número es distinto, se corrige el stock.</small></div>' +
+        '<button type="button" class="btn" data-act="contar">Guardar conteo</button></div>' +
+        '<div class="box"><div class="field"><label for="f-np">Precio de venta nuevo</label><input id="f-np" type="number" inputmode="decimal" min="0" step="any" value="' + x.precio + '"></div>' +
+        '<button type="button" class="btn" data-act="precio">Guardar precio</button></div>' +
+        '<p class="err" id="f-err" hidden></p><div class="foot"><button type="button" class="btn" data-act="close">Cerrar</button></div>';
+    }
+    $('#sheet').innerHTML = h; $('#overlay').hidden = false; syncTotal();
+  }
+  function close() { $('#overlay').hidden = true; $('#sheet').innerHTML = ''; form = null; }
+  function syncTotal() {
+    if (!form || form.kind !== 'venta' || form.touched || !$('#f-p')) return;
+    var x = byName($('#f-p').value), n = parseInt($('#f-q').value, 10) || 0;
+    $('#f-t').value = x ? Math.round(x.precio * n * 100) / 100 : '';
+  }
+  function fail(t) { var e = $('#f-err'); if (e) { e.textContent = t; e.hidden = false; } else toast(t); }
+
+  function send(fn, args, done, btn) {
+    if (busy) return;
+    busy = true; if (btn) { btn.disabled = true; btn.dataset.label = btn.textContent; btn.textContent = 'Guardando…'; }
+    run.apply(null, [fn].concat(args)).then(function (d) { D = d; close(); render(); toast(done); })
+      .catch(function (e) {
+        var m = msg(e);
+        if (m === 'CLAVE') { close(); clave = ''; store.set('clave', ''); showGate('La clave cambió. Escribe la nueva.'); }
+        else fail(m || 'No se pudo guardar. Revisa tu conexión.');
+        if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = btn.dataset.label; }
+      }).then(function () { busy = false; });
+  }
+
+  $('#sheet').addEventListener('submit', function (e) {
+    e.preventDefault(); if (!form) return;
+    var v = function (id) { var el = $('#' + id); return el ? el.value.trim() : ''; }, btn = $('#f-ok');
+    if (form.kind === 'cobro') {send('cobrarVenta',[form.mov,v('f-metodo')],'Cobro registrado',btn);}
+    else if (form.kind === 'venta') {
+      if (v('f-v')) store.set('vendedor', v('f-v'));
+      send('registrarMovimiento', [{ tipo: 'Venta', producto: v('f-p'), cantidad: v('f-q'), total: v('f-t'), vendedor: v('f-v'), pago: v('f-g'), cliente: v('f-cliente') }], 'Venta registrada', btn);
+    } else if (form.kind === 'entrada') {
+      send('registrarMovimiento', [{ tipo: 'Entrada', producto: v('f-p'), cantidad: v('f-q') }], 'Stock actualizado', btn);
+    } else if (form.kind === 'nuevo') {
+      if (!v('f-m') || !v('f-s')) return fail('Escribe la marca y el sabor.');
+      var existente = D.productos.filter(function (p) { return claveProducto(p.marca, p.sabor) === claveProducto(v('f-m'), v('f-s')); })[0];
+      if (existente) return fail('Ya existe ' + existente.nombre + '. Usa "Llegaron" para sumar unidades al mismo producto.');
+      if (v('f-c') === '' || v('f-pr') === '') return fail('Escribe el costo y el precio de venta.');
+      send('agregarProducto', [{ marca: v('f-m'), sabor: v('f-s'), costo: v('f-c'), precio: v('f-pr'), unidades: v('f-u') }], 'Producto agregado', btn);
+    }
+  });
+  $('#sheet').addEventListener('input', function (e) { if (e.target.id === 'f-t') form.touched = true; else syncTotal(); });
+
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-tab]');
+    if (t) { tab = t.dataset.tab; render(); return; }
+    var s = e.target.closest('[data-step]');
+    if (s) { var i = $('#f-q'); i.value = Math.max(1, (parseInt(i.value, 10) || 0) + Number(s.dataset.step)); syncTotal(); return; }
+    if (e.target.id === 'overlay') return close();
+    var b = e.target.closest('[data-act]'); if (!b || !D && b.dataset.act !== 'reload') return;
+    var a = b.dataset.act;
+    if(a==='fiar'){open('venta');if($('#f-g'))$('#f-g').value='Fiado';}
+    else if(a==='cobrar'){
+      const m=D.ventas.find(x=>x.fila===Number(b.dataset.fila));
+      form={kind:'cobro',mov:m};
+      $('#sheet').innerHTML='<h2>Registrar cobro completo</h2><p>'+esc(m.cliente || 'Cliente sin registrar')+' · '+money(m.total)+'</p><label class="field">Forma de pago<select id="f-metodo"><option>Efectivo</option><option>Transferencia</option></select></label>'+foot('Confirmar cobro');
+      $('#overlay').hidden=false;
+    }
+    else if (a === 'close') close();
+    else if (a === 'reload') load(false);
+    else if (a === 'venta' || a === 'entrada' || a === 'nuevo' || a === 'mas') open(a, b.dataset.p);
+    else if (a === 'contar') send('contarStock', [form.p, $('#f-n').value], 'Stock corregido', b);
+    else if (a === 'precio') send('cambiarPrecio', [form.p, $('#f-np').value], 'Precio actualizado', b);
+    else if (a === 'anular') {
+      if (!b.dataset.armed) {
+        b.dataset.armed = '1'; b.textContent = '¿Anular? Toca otra vez';
+        setTimeout(function () { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Anular'; } }, 4000);
+        return;
+      }
+      send('anularMovimiento', [Number(b.dataset.fila), b.dataset.firma], 'Movimiento anulado', b);
+    }
+  });
+  $('#q').addEventListener('input', function (e) { q = e.target.value; render(); });
+
+  const quote = $('#quote'), lines = $('#quote-lines'), result = $('#quote-output');
+  const wholesale = {'Lost Mary MO5000':5,'Dojo Mate':10.5,'Nexa Pix 35K':11,'EBC Create 40K':9.5,'Fume Recharge':5,'Tasteflex':12,'Extre Bar':9.5,'North':6.5};
+  let fileUrl = '', quoteFile = null;
+  function resetQuoteOutput() {
+    result.replaceChildren(); quoteFile = null;
+    if (fileUrl) URL.revokeObjectURL(fileUrl);
+    fileUrl = '';
+  }
+  function setQuotePrice(row) {
+    const p = byName(row.querySelector('select').value);
+    row.querySelector('.unit').value = p ? (quote.elements.tarifa.value === 'mayor' ? (wholesale[p.marca] ?? '') : p.precio) : '';
+  }
+  function addQuoteLine() {
+    const row = document.createElement('div'); row.className = 'quote-line';
+    row.innerHTML = '<label class="field">Producto y sabor<select required>'+opts(D.productos)+'</select></label><label class="field">Cantidad<input class="count" type="number" min="1" max="99999" step="1" value="1" required></label><label class="field">Precio unitario<input class="unit" type="number" min="0.01" max="99999.99" step="0.01" required></label><button type="button" class="btn remove" aria-label="Quitar producto">Quitar</button>';
+    lines.appendChild(row); setQuotePrice(row); sumQuote();
+  }
+  function sumQuote() {
+    resetQuoteOutput();
+    const cents = Array.from(lines.children).reduce((n,row)=> n + Math.round(Number(row.querySelector('.unit').value)*100)*Number(row.querySelector('.count').value),0);
+    $('#quote-total').textContent = money(cents/100);
+  }
+  $('#quote-add').onclick = ()=>{if(lines.children.length<50)addQuoteLine();};
+  quote.oninput = sumQuote;
+  quote.onchange = e=>{
+    if(e.target.name==='tarifa') Array.from(lines.children).forEach(setQuotePrice);
+    else if(e.target.matches('.quote-line select')) setQuotePrice(e.target.closest('.quote-line'));
+    sumQuote();
+  };
+  lines.onclick = e=>{if(e.target.matches('.remove')){e.target.parentNode.remove();if(!lines.children.length)addQuoteLine();else sumQuote();}};
+  quote.onsubmit = async e=>{
+    e.preventDefault(); if(quote.dataset.pending)return;
+    quote.dataset.pending='1'; resetQuoteOutput();
+    const lineas=Array.from(lines.children,row=>({producto:row.querySelector('select').value,cantidad:row.querySelector('.count').value,precio:row.querySelector('.unit').value}));
+    const data={cliente:quote.elements.cliente.value.trim(),tarifa:quote.elements.tarifa.value,lineas};
+    const controls=Array.from(quote.elements);controls.forEach(el=>el.disabled=true);result.textContent='Generando PDF…';
+    try {
+      const doc=await run('generarCotizacion',data);
+      quoteFile=new File([Uint8Array.from(atob(doc.pdf),c=>c.charCodeAt(0))],doc.numero+'.pdf',{type:'application/pdf'});
+      fileUrl=URL.createObjectURL(quoteFile);
+      result.innerHTML='<strong>'+esc(doc.numero)+'</strong><br><a download="'+esc(quoteFile.name)+'" href="'+fileUrl+'">Descargar PDF</a>';
+      if(navigator.canShare && navigator.canShare({files:[quoteFile]})){
+        const share=document.createElement('button');share.type='button';share.className='btn';share.textContent='Compartir PDF';share.onclick=()=>navigator.share({files:[quoteFile],title:doc.numero}).catch(err=>{if(err.name!=='AbortError')toast('Descarga el PDF para adjuntarlo.');});result.append(share);
+      }
+      const message='Hola, '+data.cliente+'. Tu cotización '+doc.numero+' de Inventario tiene un total de '+doc.total+'.';
+      for(const [label,url] of [['WhatsApp','https://wa.me/?text='+encodeURIComponent(message)],['Correo','mailto:?subject='+encodeURIComponent(doc.numero+' · Inventario')+'&body='+encodeURIComponent(message)]]){
+        const a=document.createElement('a');a.href=url;a.textContent=label;a.target='_blank';a.rel='noopener';result.append(a);
+      }
+      const hint=document.createElement('p');hint.className='muted';hint.textContent='WhatsApp y Correo abren el mensaje. Adjunta el PDF descargado antes de enviarlo.';result.append(hint);
+    }catch(error){result.textContent=msg(error);}finally{controls.forEach(el=>el.disabled=false);delete quote.dataset.pending;}
+  };
+  load(true);
+})();
+</script>
+</body>
+</html>
